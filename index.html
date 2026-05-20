@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digi | Premium AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Fira+Code&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+    <!-- Markdown & Syntax Highlighting -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+</head>
+
+<body>
+
+    <aside>
+        <!-- Sidebar Title -->
+        <div class="sidebar-header">
+            <h2>💬 Chat History</h2>
+        </div>
+
+        <!-- Chats Panel container -->
+        <div class="chats-panel-container">
+            <button class="new-chat-btn" onclick="createNewChat()">
+                <span class="icon">+</span> New Chat
+            </button>
+
+            <!-- Indexing Progress Indicator (Shown dynamically during book upload) -->
+            <div id="rag-progress-container" class="rag-progress-card" style="display: none; margin: 0 0 10px 0;">
+                <div class="progress-header">
+                    <span id="rag-progress-filename" class="filename">book.pdf</span>
+                    <span id="rag-progress-percent" class="percent">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div id="rag-progress-bar" class="progress-bar-fill" style="width: 0%;"></div>
+                </div>
+                <div id="rag-progress-status" class="progress-status">Extracting content...</div>
+            </div>
+
+            <div class="history-list" id="history-list" style="flex: 1;">
+                <!-- Sessions will appear here -->
+            </div>
+
+            <button class="clear-all-btn" onclick="deleteAllSessions()">
+                Clear All Chats
+            </button>
+        </div>
+
+        <!-- Hidden input for RAG uploads -->
+        <input type="file" id="rag-file-input" accept=".pdf,.txt" style="display:none;" onchange="handleRagUpload()">
+    </aside>
+
+    <main>
+        <!-- Main Top Header with Model Badge -->
+        <header class="main-header">
+            <div class="header-left">
+                <span class="logo-title-badge">🤖 Digi Assistant</span>
+            </div>
+            <div class="header-right" style="display: flex; gap: 10px; align-items: center;">
+                <a href="http://localhost:8501" target="_blank" style="text-decoration: none; background: linear-gradient(135deg, #ff6b6b, #ff8e8e); color: white; padding: 5px 12px; border-radius: 8px; font-weight: bold; font-size: 0.85rem; box-shadow: 0 4px 10px rgba(255, 107, 107, 0.3); transition: transform 0.2s;">
+                    🎈 Kids Mode
+                </a>
+                <div class="model-badge">⚡ 
+                    <select id="model-select" class="model-dropdown">
+                        <option value="llama-3.3-70b-versatile" selected>llama-3.3-70b-versatile</option>
+                        <option value="llama-3.1-8b-instant">llama-3.1-8b-instant</option>
+                        <option value="llama3-70b-8192">llama3-70b-8192</option>
+                        <option value="mixtral-8x7b-32768">mixtral-8x7b-32768</option>
+                        <option value="gemma2-9b-it">gemma2-9b-it</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <!-- Glowing RAG Status Bar -->
+        <div id="rag-status-bar" class="rag-status-bar" style="display: none;">
+            <div class="status-left">
+                <span class="pulse-green"></span>
+                <span class="status-label">📖 Connected Document:</span>
+                <span id="active-document-name" class="active-doc-name">book.pdf</span>
+            </div>
+            <button class="unlink-doc-btn" onclick="unlinkActiveDocument()" title="Disconnect Document">
+                Unlink ✕
+            </button>
+        </div>
+
+        <div id="chat-window">
+            <div class="welcome-container" id="welcome-screen">
+                <h1>📚 RAG Book Chatbot</h1>
+                <p class="welcome-subtitle">Your AI companion for reading, analyzing, and contextually querying complex textbooks, documents, and transcripts.</p>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-wrapper" style="display: flex; flex-direction: column; align-items: stretch; gap: 8px;">
+                <div id="image-preview-container" class="preview-container" style="display: none;">
+                    <!-- Preview content goes here -->
+                </div>
+                <div style="display: flex; align-items: flex-end; width: 100%; position: relative;">
+                    <!-- Unified Attachment Drodown Menu -->
+                    <div class="attachment-container">
+                        <button id="attachment-btn" class="upload-btn" title="Upload options" type="button">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="width:20px"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+                        </button>
+                        <div id="attachment-menu" class="attachment-dropdown-menu">
+                            <div class="attachment-menu-item" onclick="triggerBookUpload(event)">
+                                <span class="menu-icon">📚</span>
+                                <div class="menu-text-wrap">
+                                    <div class="menu-title">Upload Book</div>
+                                    <div class="menu-desc">PDF or TXT vector index</div>
+                                </div>
+                            </div>
+                            <div class="attachment-menu-item" onclick="triggerImageUpload(event)">
+                                <span class="menu-icon">🖼️</span>
+                                <div class="menu-text-wrap">
+                                    <div class="menu-title">Upload Image</div>
+                                    <div class="menu-desc">Multi-modal chat image</div>
+                                </div>
+                            </div>
+                            <div class="attachment-menu-item" onclick="openBooksModal(event)">
+                                <span class="menu-icon">📖</span>
+                                <div class="menu-text-wrap">
+                                    <div class="menu-title">Select Book</div>
+                                    <div class="menu-desc">Choose from indexed books</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="file" id="image-file-input" accept="image/*" style="display:none;">
+
+                    <textarea id="user-input" placeholder="Message Digi..." rows="1"></textarea>
+                    <button id="send-btn" class="send-btn" disabled>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                    </button>
+                </div>
+            </div>
+            <p class="disclaimer">Digi can make mistakes. Check important info.</p>
+        </div>
+    </main>
+
+    <!-- Context Menu -->
+    <div id="context-menu" class="context-menu">
+        <div class="context-menu-item delete" onclick="deleteCurrentContextSession()">
+            <svg style="width:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+            Delete Chat
+        </div>
+    </div>
+
+    <script>
+        const chatWindow = document.getElementById('chat-window');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const historyList = document.getElementById('history-list');
+        const contextMenu = document.getElementById('context-menu');
+        const activeDocName = document.getElementById('active-document-name');
+        const ragStatusBar = document.getElementById('rag-status-bar');
+
+        // Attachment & Image upload elements
+        const attachmentBtn = document.getElementById('attachment-btn');
+        const attachmentMenu = document.getElementById('attachment-menu');
+        const imageFileInput = document.getElementById('image-file-input');
+        const imagePreviewContainer = document.getElementById('image-preview-container');
+        let selectedImageBase64 = null;
+        let selectedImageName = null;
+
+        let sessionId = "session_" + Math.random().toString(36).substring(7);
+        let currentMenuSessionId = null;
+        let isGenerating = false;
+        let activeLinkedDocumentId = null;
+
+        // Configure Marked with Highlight.js
+        marked.setOptions({
+            highlight: function(code, lang) {
+                if (lang && hljs.getLanguage(lang)) {
+                    return hljs.highlight(code, { language: lang }).value;
+                }
+                return hljs.highlightAuto(code).value;
+            },
+            breaks: true
+        });
+
+
+
+        // ==========================================
+        // Session History
+        // ==========================================
+        async function loadSessions() {
+            try {
+                const response = await fetch('/sessions');
+                const data = await response.json();
+                renderSessions(data.sessions);
+            } catch (e) {
+                console.error("Failed to load sessions", e);
+            }
+        }
+
+        function renderSessions(sessions) {
+            historyList.innerHTML = '';
+            sessions.forEach(session => {
+                const item = document.createElement('div');
+                item.className = `history-item ${session.id === sessionId ? 'active' : ''}`;
+                item.onclick = (e) => {
+                    if (isGenerating) return;
+                    if (e.target.closest('.options-btn')) return;
+                    loadChat(session.id);
+                };
+
+                const title = document.createElement('div');
+                title.className = 'title';
+                title.textContent = session.title || 'New Chat';
+
+                const subtitle = document.createElement('div');
+                subtitle.className = 'subtitle';
+                subtitle.textContent = session.id;
+
+                const infoContainer = document.createElement('div');
+                infoContainer.style.flex = "1";
+                infoContainer.style.overflow = "hidden";
+                infoContainer.appendChild(title);
+                infoContainer.appendChild(subtitle);
+
+                const optionsBtn = document.createElement('button');
+                optionsBtn.className = 'options-btn';
+                optionsBtn.innerHTML = '<svg style="width:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>';
+                optionsBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    showContextMenu(e, session.id);
+                };
+
+                item.appendChild(infoContainer);
+                item.appendChild(optionsBtn);
+                historyList.appendChild(item);
+            });
+        }
+
+        async function deleteAllSessions() {
+            if (isGenerating) return;
+            if (!confirm("Are you sure you want to delete ALL chats? This cannot be undone.")) return;
+            try {
+                const response = await fetch('/sessions');
+                const data = await response.json();
+                for (const s of data.sessions) {
+                    await fetch(`/history/${s.id}`, { method: 'DELETE' });
+                }
+                createNewChat();
+            } catch (e) {
+                alert("Failed to clear all chats");
+            }
+        }
+
+        function showContextMenu(e, sId) {
+            currentMenuSessionId = sId;
+            contextMenu.style.display = 'block';
+            contextMenu.style.left = `${e.pageX}px`;
+            contextMenu.style.top = `${e.pageY}px`;
+        }
+
+        document.addEventListener('click', () => {
+            contextMenu.style.display = 'none';
+        });
+
+        async function deleteCurrentContextSession() {
+            if (!currentMenuSessionId) return;
+            if (!confirm("Are you sure you want to delete this chat?")) return;
+
+            try {
+                const response = await fetch(`/history/${currentMenuSessionId}`, { method: 'DELETE' });
+                if (response.ok) {
+                    if (currentMenuSessionId === sessionId) createNewChat();
+                    loadSessions();
+                }
+            } catch (e) {
+                alert("Failed to delete chat");
+            }
+        }
+
+        function getWelcomeHTML() {
+            return `
+            <div class="welcome-container" id="welcome-screen">
+                <h1>📚 RAG Book Chatbot</h1>
+                <p class="welcome-subtitle">Your AI companion for reading, analyzing, and contextually querying complex textbooks, documents, and transcripts.</p>
+            </div>
+            `;
+        }
+
+        async function loadChat(sId) {
+            sessionId = sId;
+            chatWindow.innerHTML = '';
+            try {
+                const response = await fetch(`/history/${sId}`);
+                const data = await response.json();
+                if (data.history && data.history.length > 0) {
+                    data.history.forEach(msg => {
+                        addMessage(msg.content, msg.role === 'assistant', true);
+                    });
+                } else {
+                    chatWindow.innerHTML = getWelcomeHTML();
+                }
+                await checkSessionLinkedDocument();
+                loadSessions();
+            } catch (e) {
+                console.error("Failed to load chat", e);
+            }
+        }
+
+        function createNewChat() {
+            if (isGenerating) return;
+            sessionId = "session_" + Math.random().toString(36).substring(7);
+            chatWindow.innerHTML = getWelcomeHTML();
+            checkSessionLinkedDocument();
+            loadSessions();
+        }
+
+        // ==========================================
+        // Unified Attachment and Multi-modal Images
+        // ==========================================
+        // Toggle attachment menu popup
+        attachmentBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            attachmentMenu.classList.toggle('show');
+        });
+
+        // Close menu when clicking outside
+        document.addEventListener('click', () => {
+            attachmentMenu.classList.remove('show');
+        });
+
+        // Trigger file selections from dropdown options
+        window.triggerBookUpload = function(e) {
+            if (e) e.stopPropagation();
+            attachmentMenu.classList.remove('show');
+            // Trigger hidden book upload selector
+            document.getElementById('rag-file-input').click();
+        };
+
+        window.triggerImageUpload = function(e) {
+            if (e) e.stopPropagation();
+            attachmentMenu.classList.remove('show');
+            // Trigger image selector dialog
+            imageFileInput.click();
+        };
+
+        // Handle Image Input Selection
+        imageFileInput.onchange = () => {
+            const file = imageFileInput.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                alert("Please select an image file.");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                selectedImageBase64 = e.target.result;
+                selectedImageName = file.name;
+
+                const fileSizeKB = (file.size / 1024).toFixed(1);
+                imagePreviewContainer.innerHTML = `
+                    <img src="${selectedImageBase64}" class="preview-image" alt="Preview">
+                    <div class="preview-info">
+                        <span class="preview-name">${selectedImageName}</span>
+                        <span class="preview-size">${fileSizeKB} KB</span>
+                    </div>
+                    <button class="remove-preview-btn" onclick="clearSelectedImage(event)" title="Remove Image">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                    </button>
+                `;
+                imagePreviewContainer.style.display = 'flex';
+                attachmentBtn.classList.add('has-file');
+                sendBtn.disabled = false;
+                userInput.focus();
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.clearSelectedImage = function(e) {
+            if (e) e.stopPropagation();
+            selectedImageBase64 = null;
+            selectedImageName = null;
+            imageFileInput.value = '';
+            imagePreviewContainer.style.display = 'none';
+            imagePreviewContainer.innerHTML = '';
+            attachmentBtn.classList.remove('has-file');
+            sendBtn.disabled = !userInput.value.trim() || isGenerating;
+        };
+
+        // ==========================================
+        // RAG Document Operations
+        // ==========================================
+        async function loadDocuments() {
+            try {
+                const response = await fetch('/documents');
+                const data = await response.json();
+                renderDocuments(data.documents);
+            } catch (e) {
+                console.error("Failed to load documents", e);
+            }
+        }
+
+        function renderDocuments(documents) {
+            const list = document.getElementById('document-list');
+            list.innerHTML = '';
+            
+            if (documents.length === 0) {
+                list.innerHTML = '<div style="color: var(--text-muted); font-size: 0.8rem; text-align: center; padding: 20px;">No books uploaded yet.</div>';
+                return;
+            }
+            
+            documents.forEach(doc => {
+                const item = document.createElement('div');
+                const isLinked = activeLinkedDocumentId === doc.id;
+                item.className = `document-item ${isLinked ? 'active' : ''}`;
+                
+                const info = document.createElement('div');
+                info.className = 'doc-info';
+                
+                const name = document.createElement('div');
+                name.className = 'doc-name';
+                name.textContent = doc.filename;
+                name.title = doc.filename;
+                
+                const date = document.createElement('div');
+                date.className = 'doc-date';
+                const formattedDate = new Date(doc.uploaded_at).toLocaleString();
+                date.textContent = `Uploaded: ${formattedDate}`;
+                
+                info.appendChild(name);
+                info.appendChild(date);
+                
+                const actions = document.createElement('div');
+                actions.className = 'doc-actions';
+                
+                // Link/Unlink Action Button
+                const linkBtn = document.createElement('button');
+                linkBtn.className = `doc-btn link-btn ${isLinked ? 'linked' : ''}`;
+                linkBtn.title = isLinked ? "Connected" : "Connect to Active Chat";
+                linkBtn.innerHTML = isLinked 
+                    ? `<svg style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>`
+                    : `<svg style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>`;
+                
+                linkBtn.onclick = () => {
+                    if (isLinked) {
+                        unlinkActiveDocument();
+                    } else {
+                        linkActiveDocument(doc.id, doc.filename);
+                    }
+                };
+                
+                // Delete Action Button
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'doc-btn delete-btn';
+                deleteBtn.title = "Delete Book";
+                deleteBtn.innerHTML = `<svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 12-2h4a2 2 0 0 12 2v2"/></svg>`;
+                deleteBtn.onclick = async () => {
+                    if (!confirm(`Are you sure you want to delete '${doc.filename}'? This will completely clear its semantic vector index.`)) return;
+                    try {
+                        const res = await fetch(`/document/${doc.id}`, { method: 'DELETE' });
+                        if (res.ok) {
+                            if (isLinked) {
+                                unlinkActiveDocument();
+                            }
+                            loadDocuments();
+                        }
+                    } catch (e) {
+                        alert("Failed to delete document.");
+                    }
+                };
+                
+                actions.appendChild(linkBtn);
+                actions.appendChild(deleteBtn);
+                
+                item.appendChild(info);
+                item.appendChild(actions);
+                list.appendChild(item);
+            });
+        }
+
+        async function handleRagUpload() {
+            const fileInput = document.getElementById('rag-file-input');
+            const file = fileInput.files[0];
+            if (!file) return;
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            // Show indexing loader status card
+            const progressContainer = document.getElementById('rag-progress-container');
+            const filenameLabel = document.getElementById('rag-progress-filename');
+            const percentLabel = document.getElementById('rag-progress-percent');
+            const fillBar = document.getElementById('rag-progress-bar');
+            const statusLabel = document.getElementById('rag-progress-status');
+            
+            filenameLabel.textContent = file.name;
+            percentLabel.textContent = '5%';
+            fillBar.style.width = '5%';
+            statusLabel.textContent = 'Uploading document file...';
+            progressContainer.style.display = 'flex';
+            
+            try {
+                const response = await fetch('/document/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error("Upload failed");
+                }
+                
+                const data = await response.json();
+                pollUploadStatus(data.task_id);
+            } catch (e) {
+                statusLabel.textContent = 'Upload failed. File must be PDF or TXT.';
+                percentLabel.textContent = 'ERROR';
+                fillBar.style.background = '#ef4444';
+                fillBar.style.width = '100%';
+            } finally {
+                fileInput.value = '';
+            }
+        }
+
+        async function pollUploadStatus(taskId) {
+            const progressContainer = document.getElementById('rag-progress-container');
+            const percentLabel = document.getElementById('rag-progress-percent');
+            const fillBar = document.getElementById('rag-progress-bar');
+            const statusLabel = document.getElementById('rag-progress-status');
+            
+            // Extract the filename from progress container to use for display
+            const activeFilename = document.getElementById('rag-progress-filename').textContent;
+            
+            const interval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/document/upload/status/${taskId}`);
+                    const data = await response.json();
+                    
+                    if (!response.ok) {
+                        clearInterval(interval);
+                        percentLabel.textContent = 'ERROR';
+                        fillBar.style.width = '100%';
+                        fillBar.style.background = '#ef4444';
+                        statusLabel.textContent = data.detail || 'Connection lost or task not found.';
+                        setTimeout(() => {
+                            progressContainer.style.display = 'none';
+                        }, 4000);
+                        return;
+                    }
+                    
+                    if (data.status === 'processing' || data.status === 'queued') {
+                        percentLabel.textContent = `${data.progress}%`;
+                        fillBar.style.width = `${data.progress}%`;
+                        statusLabel.textContent = data.detail;
+                    } 
+                    else if (data.status === 'completed') {
+                        clearInterval(interval);
+                        percentLabel.textContent = '100%';
+                        fillBar.style.width = '100%';
+                        statusLabel.textContent = data.detail;
+                        
+                        setTimeout(async () => {
+                            progressContainer.style.display = 'none';
+                            // Automatically link newly uploaded document!
+                            if (data.document_id) {
+                                await linkActiveDocument(data.document_id, activeFilename);
+                            }
+                        }, 2000);
+                    } 
+                    else if (data.status === 'failed') {
+                        clearInterval(interval);
+                        percentLabel.textContent = 'FAILED';
+                        fillBar.style.width = '100%';
+                        fillBar.style.background = '#ef4444';
+                        statusLabel.textContent = `Error: ${data.error}`;
+                        
+                        setTimeout(() => {
+                            progressContainer.style.display = 'none';
+                        }, 5000);
+                    }
+                    else {
+                        // Unknown status fallback
+                        clearInterval(interval);
+                        progressContainer.style.display = 'none';
+                    }
+                } catch (e) {
+                    clearInterval(interval);
+                    progressContainer.style.display = 'none';
+                }
+            }, 1000);
+        }
+
+        async function linkActiveDocument(docId, docName) {
+            try {
+                const response = await fetch(`/session/${sessionId}/link/${docId}`, { method: 'POST' });
+                if (response.ok) {
+                    activeLinkedDocumentId = docId;
+                    activeDocName.textContent = docName;
+                    ragStatusBar.style.display = 'flex';
+                    userInput.placeholder = `Ask a question about "${docName}"...`;
+                    
+                    // Show a helpful grounded status warning message in the chat
+                    const sysTextDiv = addMessage("", true);
+                    sysTextDiv.innerHTML = `<span style="color: var(--accent); font-weight:600;">📚 Grounded Context Active:</span> Digi is now strictly reading and answering questions based on the document <em>"${docName}"</em>.`;
+                }
+            } catch (e) {
+                console.error("Failed to link document", e);
+            }
+        }
+
+        async function unlinkActiveDocument() {
+            try {
+                const response = await fetch(`/session/${sessionId}/unlink`, { method: 'POST' });
+                if (response.ok) {
+                    activeLinkedDocumentId = null;
+                    ragStatusBar.style.display = 'none';
+                    userInput.placeholder = "Message Digi or connect a document...";
+                    
+                    const sysTextDiv = addMessage("", true);
+                    sysTextDiv.innerHTML = `<span style="color: var(--text-muted); font-weight:600;">🔓 Grounded Context Deactivated:</span> Digi has unlinked the document and is now in general chat mode.`;
+                }
+            } catch (e) {
+                console.error("Failed to unlink document", e);
+            }
+        }
+
+        async function checkSessionLinkedDocument() {
+            try {
+                const response = await fetch(`/session/${sessionId}/linked`);
+                const data = await response.json();
+                
+                if (data.linked_document) {
+                    activeLinkedDocumentId = data.linked_document.id;
+                    activeDocName.textContent = data.linked_document.filename;
+                    ragStatusBar.style.display = 'flex';
+                    userInput.placeholder = `Ask a question about "${data.linked_document.filename}"...`;
+                } else {
+                    activeLinkedDocumentId = null;
+                    ragStatusBar.style.display = 'none';
+                    userInput.placeholder = "Message Digi or connect a document...";
+                }
+            } catch (e) {
+                console.error("Failed to check linked document", e);
+            }
+        }
+
+        // ==========================================
+        // Message Rendering & Markdown Citations
+        // ==========================================
+        function addMessage(text, isAi = false, isHistory = false) {
+            const welcome = document.getElementById('welcome-screen');
+            if (welcome) welcome.remove();
+            
+            const row = document.createElement('div');
+            row.className = `msg-row ${isAi ? 'ai' : 'user'}`;
+            
+            const content = document.createElement('div');
+            content.className = 'msg-content';
+            
+            const avatarContainer = document.createElement('div');
+            avatarContainer.style.display = 'flex';
+            avatarContainer.style.flexDirection = 'column';
+            avatarContainer.style.alignItems = 'center';
+
+            const avatar = document.createElement('div');
+            avatar.className = 'avatar';
+            avatar.textContent = isAi ? 'D' : 'U';
+            
+            avatarContainer.appendChild(avatar);
+
+            const textDiv = document.createElement('div');
+            textDiv.className = 'text';
+            
+            if (!isAi) {
+                // If it is a user message and contains RAG context prompts, extract just the user question text
+                let cleanText = text;
+                if (typeof text === 'string' && text.includes("Retrieved Document Segments:")) {
+                    const parts = text.split("User Question: ");
+                    if (parts.length > 1) {
+                        cleanText = parts[1].trim();
+                    }
+                }
+                
+                if (Array.isArray(text)) {
+                    const textObj = text.find(c => c.type === 'text');
+                    const imgObj = text.find(c => c.type === 'image_url');
+                    
+                    if (imgObj && imgObj.image_url) {
+                        const img = document.createElement('img');
+                        img.src = imgObj.image_url.url;
+                        img.className = 'chat-message-image';
+                        img.onclick = () => window.open(img.src, '_blank');
+                        textDiv.appendChild(img);
+                    }
+                    
+                    const p = document.createElement('p');
+                    p.textContent = textObj ? textObj.text : '';
+                    textDiv.appendChild(p);
+                } else if (typeof text === 'object' && text !== null) {
+                    if (text.image) {
+                        const img = document.createElement('img');
+                        img.src = text.image;
+                        img.className = 'chat-message-image';
+                        img.onclick = () => window.open(img.src, '_blank');
+                        textDiv.appendChild(img);
+                    }
+                    const p = document.createElement('p');
+                    p.textContent = text.text || '';
+                    textDiv.appendChild(p);
+                } else {
+                    textDiv.textContent = cleanText;
+                }
+            }
+            else {
+                // For AI responses
+                if (isHistory && text.includes("---CITATIONS---")) {
+                    const parts = text.split("---CITATIONS---");
+                    const cleanMessage = parts[0].trim();
+                    const citationsJson = parts[1].trim();
+                    
+                    textDiv.innerHTML = marked.parse(cleanMessage);
+                    try {
+                        const citations = JSON.parse(citationsJson);
+                        if (citations && citations.length > 0) {
+                            renderCitations(textDiv, citations);
+                        }
+                    } catch (e) {
+                        console.error("Failed to render history citations", e);
+                    }
+                } else {
+                    textDiv.innerHTML = marked.parse(text);
+                }
+            }
+            
+            content.appendChild(avatarContainer);
+            content.appendChild(textDiv);
+            row.appendChild(content);
+            chatWindow.appendChild(row);
+            
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+            return textDiv;
+        }
+
+        function renderCitations(container, citations) {
+            // Check if citations block is already rendered
+            if (container.querySelector('.citation-container')) return;
+            
+            const containerDiv = document.createElement('div');
+            containerDiv.className = 'citation-container';
+            
+            const header = document.createElement('div');
+            header.className = 'citation-header';
+            header.innerHTML = `
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="citation-arrow">
+                    <path d="M9 5l7 7-7 7"/>
+                </svg>
+                <span>Sources Used (${citations.length} segments)</span>
+            `;
+            
+            const body = document.createElement('div');
+            body.className = 'citation-body';
+            
+            citations.forEach((c, idx) => {
+                const card = document.createElement('div');
+                card.className = 'citation-card';
+                card.innerHTML = `
+                    <div class="citation-card-header">
+                        <span>Source Passage #${idx+1}</span>
+                        <span class="citation-score">Relevance Match: ${(c.similarity * 100).toFixed(0)}%</span>
+                    </div>
+                    <div class="citation-text" style="font-family:'Fira Code', monospace; font-size:0.7rem; color:var(--text-muted); border-left: 2px solid var(--accent); padding-left: 10px;">${c.content}</div>
+                `;
+                body.appendChild(card);
+            });
+            
+            header.onclick = (e) => {
+                e.stopPropagation();
+                const arrow = header.querySelector('.citation-arrow');
+                arrow.classList.toggle('open');
+                body.classList.toggle('open');
+            };
+            
+            containerDiv.appendChild(header);
+            containerDiv.appendChild(body);
+            container.appendChild(containerDiv);
+        }
+
+        // ==========================================
+        // Chat Action Handles & Stream Consumer
+        // ==========================================
+        async function handleSend(retryMsg = null, retryImage = null) {
+            if (isGenerating) return;
+            const msg = (typeof retryMsg === 'string') ? retryMsg : userInput.value.trim();
+            if (!msg && !selectedImageBase64 && !retryImage) return;
+
+            const imageToSend = retryImage || selectedImageBase64;
+
+            isGenerating = true;
+            if (!retryMsg) {
+                const messagePayload = selectedImageBase64 
+                    ? [
+                        {"type": "text", "text": msg},
+                        {"type": "image_url", "image_url": {"url": selectedImageBase64}}
+                      ]
+                    : msg;
+
+                addMessage(messagePayload, false);
+                userInput.value = '';
+                userInput.style.height = 'auto';
+                sendBtn.disabled = true;
+                userInput.disabled = true;
+                clearSelectedImage();
+            }
+            
+            const aiTextDiv = addMessage("", true);
+            aiTextDiv.innerHTML = '<span class="cursor"></span>';
+            
+            try {
+                const selectedModel = document.getElementById('model-select').value;
+                const response = await fetch('/chat/stream', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        session_id: sessionId, 
+                        message: msg,
+                        image: imageToSend,
+                        model: selectedModel
+                    })
+                });
+
+                if (!response.ok) {
+                    let errorMsg = 'Unknown error';
+                    try {
+                        const errorData = await response.json();
+                        if (typeof errorData.detail === 'string') {
+                            errorMsg = errorData.detail;
+                        } else if (typeof errorData.detail === 'object' && errorData.detail !== null) {
+                            errorMsg = JSON.stringify(errorData.detail);
+                        } else if (errorData.message) {
+                            errorMsg = errorData.message;
+                        }
+                    } catch (jsonErr) {
+                        try {
+                            errorMsg = await response.text();
+                        } catch (textErr) {}
+                    }
+                    showError(aiTextDiv, `Error: ${errorMsg}`, msg, imageToSend);
+                    isGenerating = false;
+                    userInput.disabled = false;
+                    return;
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let accumulatedText = "";
+                let displayedText = "";
+                const typingSpeed = 10; // Slightly faster for grounded responses
+                
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    const chunk = decoder.decode(value, { stream: true });
+                    accumulatedText += chunk;
+                    
+                    // Separate citations out of the active text stream
+                    let cleanTextToShow = accumulatedText;
+                    let hasCitations = false;
+                    let citationsJson = "";
+                    
+                    if (accumulatedText.includes("---CITATIONS---")) {
+                        hasCitations = true;
+                        const parts = accumulatedText.split("---CITATIONS---");
+                        cleanTextToShow = parts[0].trim();
+                        citationsJson = parts[1].trim();
+                    }
+                    
+                    while (displayedText.length < cleanTextToShow.length) {
+                        displayedText += cleanTextToShow[displayedText.length];
+                        aiTextDiv.innerHTML = marked.parse(displayedText) + '<span class="cursor"></span>';
+                        
+                        const isNearBottom = chatWindow.scrollHeight - chatWindow.scrollTop - chatWindow.clientHeight < 100;
+                        if (isNearBottom) chatWindow.scrollTop = chatWindow.scrollHeight;
+
+                        const variance = Math.random() * 4 - 2;
+                        await new Promise(resolve => setTimeout(resolve, Math.max(1, typingSpeed + variance)));
+                    }
+                    
+                    if (hasCitations && citationsJson) {
+                        // If citations block finished streaming, clean up trailing text and build accordian
+                        const cursor = aiTextDiv.querySelector('.cursor');
+                        if (cursor) cursor.remove();
+                        aiTextDiv.innerHTML = marked.parse(displayedText);
+                        
+                        try {
+                            const citations = JSON.parse(citationsJson);
+                            if (citations && citations.length > 0) {
+                                renderCitations(aiTextDiv, citations);
+                            }
+                        } catch (e) {
+                            // JSON might still be loading, will catch on next chunks
+                        }
+                    }
+                }
+                
+                // Final cleanup in case citations didn't get caught during chunks stream
+                let finalCleanText = accumulatedText;
+                if (accumulatedText.includes("---CITATIONS---")) {
+                    const parts = accumulatedText.split("---CITATIONS---");
+                    finalCleanText = parts[0].trim();
+                    const citationsJson = parts[1].trim();
+                    aiTextDiv.innerHTML = marked.parse(finalCleanText);
+                    
+                    try {
+                        const citations = JSON.parse(citationsJson);
+                        if (citations && citations.length > 0) {
+                            renderCitations(aiTextDiv, citations);
+                        }
+                    } catch (e) {}
+                } else {
+                    aiTextDiv.innerHTML = marked.parse(accumulatedText);
+                }
+                
+                const cursor = aiTextDiv.querySelector('.cursor');
+                if (cursor) cursor.remove();
+                
+                aiTextDiv.querySelectorAll('pre code').forEach((block) => {
+                    hljs.highlightElement(block);
+                });
+
+                loadSessions();
+
+            } catch (e) {
+                showError(aiTextDiv, "Connection Error. The server might be offline.", msg, imageToSend);
+            } finally {
+                isGenerating = false;
+                userInput.disabled = false;
+                userInput.focus();
+            }
+        }
+
+        function showError(container, message, originalMsg, originalImage) {
+            container.innerHTML = `<div class="error-msg">${message}</div>`;
+            const retryBtn = document.createElement('button');
+            retryBtn.className = 'retry-btn';
+            retryBtn.textContent = "Retry";
+            retryBtn.onclick = () => {
+                container.closest('.msg-row').remove();
+                handleSend(originalMsg, originalImage);
+            };
+            container.appendChild(retryBtn);
+        }
+
+        userInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+            sendBtn.disabled = (!this.value.trim() && !selectedImageBase64) || isGenerating;
+        });
+
+        sendBtn.addEventListener('click', handleSend);
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+            }
+        });
+
+        // ==========================================
+        // Select Book Modal Controls & Renderer
+        // ==========================================
+        const booksModal = document.getElementById('books-modal');
+        const modalDocList = document.getElementById('modal-document-list');
+
+        window.openBooksModal = function(e) {
+            if (e) e.stopPropagation();
+            attachmentMenu.classList.remove('show');
+            booksModal.classList.add('show');
+            loadModalDocuments();
+        };
+
+        window.closeBooksModal = function() {
+            booksModal.classList.remove('show');
+        };
+
+        // Close modal when clicking outside of modal card
+        booksModal.addEventListener('click', (e) => {
+            if (e.target === booksModal) closeBooksModal();
+        });
+
+        async function loadModalDocuments() {
+            modalDocList.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 20px;">Loading indexed books...</div>';
+            try {
+                const response = await fetch('/documents');
+                const data = await response.json();
+                renderModalDocuments(data.documents);
+            } catch (e) {
+                modalDocList.innerHTML = '<div style="color: #ef4444; font-size: 0.85rem; text-align: center; padding: 20px;">Failed to load books.</div>';
+            }
+        }
+
+        function renderModalDocuments(documents) {
+            modalDocList.innerHTML = '';
+            if (documents.length === 0) {
+                modalDocList.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 20px;">No books uploaded yet. Click "Upload Book" in the attachment menu to get started!</div>';
+                return;
+            }
+
+            documents.forEach(doc => {
+                const item = document.createElement('div');
+                const isLinked = activeLinkedDocumentId === doc.id;
+                item.className = `modal-doc-item ${isLinked ? 'active' : ''}`;
+
+                const info = document.createElement('div');
+                info.className = 'modal-doc-info';
+
+                const name = document.createElement('div');
+                name.className = 'modal-doc-name';
+                name.textContent = doc.filename;
+                name.title = doc.filename;
+
+                const date = document.createElement('div');
+                date.className = 'modal-doc-date';
+                const formattedDate = new Date(doc.uploaded_at).toLocaleString();
+                date.textContent = `Uploaded: ${formattedDate}`;
+
+                info.appendChild(name);
+                info.appendChild(date);
+
+                const actions = document.createElement('div');
+                actions.className = 'modal-doc-actions';
+
+                // Link / Unlink Action Button
+                const linkBtn = document.createElement('button');
+                linkBtn.className = `modal-btn ${isLinked ? 'linked' : ''}`;
+                linkBtn.textContent = isLinked ? 'Connected' : 'Connect';
+                linkBtn.onclick = async () => {
+                    if (isLinked) {
+                        await unlinkActiveDocument();
+                    } else {
+                        await linkActiveDocument(doc.id, doc.filename);
+                    }
+                    loadModalDocuments(); // Refresh status checkmarks
+                };
+
+                // Delete Action Button
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'modal-btn-delete';
+                deleteBtn.title = "Delete Book from database";
+                deleteBtn.innerHTML = `<svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+                deleteBtn.onclick = async (e) => {
+                    e.stopPropagation();
+                    if (!confirm(`Are you sure you want to delete '${doc.filename}'? This will completely clear its semantic vector index.`)) return;
+                    try {
+                        const res = await fetch(`/document/${doc.id}`, { method: 'DELETE' });
+                        if (res.ok) {
+                            if (isLinked) {
+                                await unlinkActiveDocument();
+                            }
+                            loadModalDocuments();
+                        }
+                    } catch (e) {
+                        alert("Failed to delete book.");
+                    }
+                };
+
+                actions.appendChild(linkBtn);
+                actions.appendChild(deleteBtn);
+                item.appendChild(info);
+                item.appendChild(actions);
+                modalDocList.appendChild(item);
+            });
+        }
+
+        async function fetchModelName() {
+            try {
+                const res = await fetch('/config/model');
+                if (res.ok) {
+                    const data = await res.json();
+                    document.getElementById('header-model-name').textContent = data.model;
+                }
+            } catch (e) {
+                console.error("Failed to load model name:", e);
+            }
+        }
+
+        // Initialize
+        loadSessions();
+        checkSessionLinkedDocument();
+        fetchModelName();
+    </script>
+
+
+    <!-- Beautiful Glassmorphic Books Modal -->
+    <div id="books-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>📖 Connect Indexed Books</h2>
+                <button class="close-modal-btn" onclick="closeBooksModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="modal-document-list" class="modal-document-list">
+                    <!-- Loaded books will render here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

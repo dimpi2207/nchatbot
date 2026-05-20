@@ -1,38 +1,33 @@
-# pyrefly: ignore [missing-import]
-import redis
-import json
+import logging
 
-from config import (
-    REDIS_HOST,
-    REDIS_PORT
-)
+# Set up logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
-redis_client=redis.Redis(
-    host=REDIS_HOST,
-    port=REDIS_PORT,
-    decode_responses=True,
-    socket_connect_timeout=1,
-    socket_timeout=1
-)
-
-
+# This dictionary will store the chat history in the server's memory
+# Note: This will be cleared every time the server restarts.
+local_memory_cache = {}
 
 def get_history(session_id):
+    """Retrieves chat history from local memory."""
     try:
-        data=redis_client.get(session_id)
-        if data:
-            return json.loads(data)
+        return local_memory_cache.get(session_id, [])
     except Exception as e:
-        print(f"Redis error: {e}")
-    return []
+        logger.error(f"Local memory error (get): {e}")
+        return []
 
-
-def save_history(session_id, messages):
+def save_history(session_id, history):
+    """Saves chat history to local memory."""
     try:
-        redis_client.set(
-            session_id,
-            json.dumps(messages),
-            ex=86400
-        )
+        # Keep only the last 20 messages to prevent memory from growing too large
+        local_memory_cache[session_id] = history[-20:]
     except Exception as e:
-        print(f"Redis error: {e}")
+        logger.error(f"Local memory error (save): {e}")
+
+def delete_history(session_id):
+    """Deletes chat history from local memory."""
+    try:
+        if session_id in local_memory_cache:
+            del local_memory_cache[session_id]
+    except Exception as e:
+        logger.error(f"Local memory error (delete): {e}")

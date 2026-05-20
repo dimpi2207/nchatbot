@@ -28,7 +28,11 @@ def main():
                 data = response.json()
                 print(f"AI: {data.get('response')}")
             else:
-                print(f"Error: {response.text}")
+                try:
+                    err_detail = response.json().get('detail', response.text)
+                    print(f"Error ({response.status_code}): {err_detail}")
+                except:
+                    print(f"Error ({response.status_code}): {response.text}")
         except Exception as e:
             print(f"Connection error: {e}")
 
